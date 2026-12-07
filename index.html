@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#1d2bd8">
+<meta name="apple-mobile-web-app-title" content="Chart Audit">
+<title>IP Chart Audit</title>
+<style>
+/* VOICE: clinical, calm, fast — a tool used five times a day at the bedside desk.
+   IDEA: the hospital's own printed audit proforma, turned into tap targets.
+   PICTURE: the live checklist itself, with a sticky score strip like a chart's vitals row.
+   COLOUR and TYPE: white paper, ink #14110f, ultramarine for Yes, vermilion for No; Spectral titles, Inter text.
+   LAYOUT: one calm column up to 760px; tabs on top; score bar pinned to the bottom. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--paper:light-dark(#f6f6f9,#161829);--ink:light-dark(#14110f,#ececf3);--mute:light-dark(#5d5f6e,#a2a4b8);--line:light-dark(#dfe0e8,#2b2e45);--blue:light-dark(#1d2bd8,#8c96ff);--blueink:light-dark(#fff,#0d0e18);--red:light-dark(#d3361a,#ff7a5c);--na:light-dark(#8d8fa0,#6f7290)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,Inter,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left))}
+header{padding:calc(18px + env(safe-area-inset-top)) 0 0;border-bottom:1px solid var(--line)}
+h1{font:600 30px/1.05 Georgia,'Times New Roman',serif;margin:0}
+.sub{color:var(--mute);font-size:13px;margin:4px 0 10px}
+nav{display:flex;gap:4px}
+nav button{flex:1;border:0;background:none;font:600 15px Inter,sans-serif;color:var(--mute);padding:12px 4px;border-bottom:3px solid transparent;min-height:44px}
+nav button.on{color:var(--ink);border-color:var(--blue)}
+section.v{display:none;padding:18px 0}section.v.on{display:block}
+.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;background:var(--paper);padding:14px;border-radius:12px}
+.meta label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}
+.meta .full{grid-column:1/-1}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.sec{margin-top:22px}
+.sh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;border-bottom:2px solid var(--ink);padding-bottom:6px}
+.sh h2{font:600 21px/1.15 Georgia,'Times New Roman',serif;margin:0;flex:1 1 200px}
+.sh .sc{font:600 15px Inter;font-variant-numeric:tabular-nums}
+.sh .qa{display:flex;gap:6px}
+.mini{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font:500 13px Inter;min-height:34px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:11px 0;border-bottom:1px solid var(--line);align-items:center}
+.it p{margin:0;font-size:15px}
+.ref{display:inline-block;font-size:12px;color:var(--mute);margin-left:4px;white-space:nowrap}
+.ref.g{color:var(--red)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--bg);color:var(--ink);font:600 14px Inter;width:48px;min-height:44px}
+.seg button+button{border-left:1px solid var(--line)}
+.it[data-a=Y] .y{background:var(--blue);color:var(--blueink)}
+.it[data-a=N] .n{background:var(--red);color:#fff}
+.it[data-a=NA] .x{background:var(--na);color:#fff}
+.it .note{grid-column:1/-1;display:none}
+.it[data-a=N] .note{display:block}
+.legend{font-size:13px;color:var(--mute);background:var(--paper);border-radius:10px;padding:10px 12px;margin-top:14px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--bg);z-index:6;padding:10px max(16px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom))}
+.bar .wrap{display:flex;align-items:center;gap:12px;padding:0}
+.big{font:600 30px/1 Georgia,'Times New Roman',serif;font-variant-numeric:tabular-nums}
+.bar small{display:block;font-size:12px;opacity:.75}
+.bar .sp{flex:1}
+.btn{border:0;border-radius:10px;padding:0 18px;min-height:46px;font:600 15px Inter;background:var(--blue);color:var(--blueink)}
+.btn.ghost{background:transparent;color:inherit;border:1px solid currentColor}
+.bar .btn.ghost{opacity:.85}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:600}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.empty{color:var(--mute);padding:28px 0;text-align:center}
+.card{background:var(--paper);border-radius:12px;padding:14px;margin-bottom:16px}
+.card h3{font:600 19px Georgia,'Times New Roman',serif;margin:0 0 10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row>*{flex:1 1 160px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.kpis div{background:var(--bg);border-radius:10px;padding:10px}
+.kpis b{display:block;font:600 clamp(22px,6vw,30px)/1.1 Georgia,'Times New Roman',serif;font-variant-numeric:tabular-nums}
+.kpis span{font-size:12px;color:var(--mute)}
+.hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.hb i{display:block;height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.hb i em{display:block;height:100%;background:var(--blue)}
+.hb b{text-align:right;font-variant-numeric:tabular-nums}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--blue);color:var(--blueink);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(max-width:600px){h1{font-size:26px}.meta{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.seg button{width:40px}.it p{font-size:14.5px}.hb{grid-template-columns:minmax(0,7em) minmax(0,1fr) 3.2em}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header><div class="wrap">
+<h1>IP Chart Audit</h1>
+<div class="sub">Inpatient medical record review · NABH Hospital Standards, 6th Edition (Jan 2025)</div>
+<nav><button data-tab="audit" class="on">Audit</button><button data-tab="saved">Saved <span id="cnt"></span></button><button data-tab="report">Reports</button></nav>
+</div></header>
+
+<main class="wrap">
+<section class="v on" id="v-audit">
+<div class="meta">
+<label>Audit date<input type="date" id="f-date"></label>
+<label>MRN (no names)<input id="f-mrn" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. 2412345"></label>
+<label>Ward / unit<input id="f-ward" list="wards" autocomplete="off" placeholder="e.g. MICU"></label>
+<label>Speciality<select id="f-spec"></select></label>
+<label>ICU / HDU stay?<select id="f-icu"><option>No</option><option>Yes</option></select></label>
+<label>Patient status at audit<select id="f-stat"><option>Discharged</option><option>Active (in ward)</option><option>Died</option><option>Transferred out / LAMA</option></select></label>
+</div>
+<datalist id="wards"></datalist>
+<div class="legend">Tap <b>Y</b> yes, <b>N</b> no, <b>NA</b> not applicable. Mark the No items first, then "Rest Yes" fills the blanks in that section. N/A is left out of the percentage. A note box opens on every No. Clause numbers in <span style="color:var(--red)">red with *</span> are my best mapping and were not checked against the standard text; please confirm them from your NABH 6th edition book.</div>
+<div id="form"></div>
+<label style="display:block;margin-top:20px;font-size:13px;color:var(--mute)">General remarks<textarea id="f-rem" rows="3" placeholder="Optional"></textarea></label>
+</section>
+
+<section class="v" id="v-saved"><div id="list"></div></section>
+
+<section class="v" id="v-report">
+<div class="card"><h3>Monthly summary</h3>
+<div class="row"><label style="font-size:13px;color:var(--mute)">Month<input type="month" id="r-month"></label><button class="btn" id="r-pdf">Monthly PDF</button></div>
+<div id="r-out"></div></div>
+<div class="card"><h3>Report header</h3>
+<div class="row"><label style="font-size:13px;color:var(--mute)">Hospital name<input id="s-hosp" placeholder="Shown on PDFs"></label><label style="font-size:13px;color:var(--mute)">Auditor<input id="s-aud" placeholder="Your name, shown on PDFs"></label></div></div>
+<div class="card"><h3>Backup</h3>
+<p style="margin:0 0 10px;font-size:14px;color:var(--mute)">Audits live only on this phone. Save a backup file now and then; restore it here if the phone is changed or cleared.</p>
+<div class="row"><button class="btn ghost" id="b-exp" style="color:var(--ink)">Save backup file</button><label class="btn ghost" style="color:var(--ink);display:flex;align-items:center;justify-content:center">Restore from file<input type="file" id="b-imp" accept=".json,application/json" hidden></label></div></div>
+</section>
+</main>
+
+<div class="bar"><div class="wrap">
+<div><span class="big" id="tot">–</span><small id="ans">0 answered</small></div>
+<div class="sp"></div>
+<button class="btn ghost" id="b-new">New</button>
+<button class="btn" id="b-save" style="background:var(--bg);color:var(--ink)">Save audit</button>
+</div></div>
+<div id="toast"></div>
+
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/jspdf.plugin.autotable.min.js"></script>
+<script>
+{
+const ED='NABH Accreditation Standards for Hospitals, 6th Edition (January 2025)';
+const SPECS=['General Medicine','Pulmonology','Cardiology','Nephrology','Neurology','Gastroenterology','Oncology','General Surgery','Orthopaedics','Urology','Neurosurgery','ENT','Ophthalmology','Obstetrics & Gynaecology','Paediatrics','Neonatology','Critical Care (ICU/HDU)','Emergency','Psychiatry','Other'];
+// [id, text, NABH ref, guessed?]
+const S=[
+{id:'A',t:'Record integrity',it:[
+['A1','MRN plus a second identifier on every sheet; file complete and in date order','IMS3a / COP1b'],
+['A2','All entries signed, dated and timed, with author identifiable (name or code)','IMS3e / IMS3f'],
+['A3','Legible, approved abbreviations only; corrections struck through, signed and dated','IMS3g / IMS5b']]},
+{id:'B',t:'Admission & assessment',it:[
+['B1','Reason for admission and provisional diagnosis recorded','IMS4a'],
+['B2','Initial medical assessment (history, examination) within 24 h or per policy','AAC',1],
+['B3','Initial nursing assessment incl. nutrition, pain, fall and pressure-injury risk','AAC / COP6',1],
+['B4','Allergy status documented, incl. "no known allergy"','MOM',1],
+['B5','Plan of care with expected outcomes, countersigned by the consultant','COP1e / IMS4a']]},
+{id:'C',t:'Ongoing care',it:[
+['C1','Daily progress notes by the treating doctor; consultation requests and replies dated and timed','IMS4b'],
+['C2','Investigation reports filed; critical results acted on and documented','IMS4c / AAC',1],
+['C3','Nursing notes, vital charts and shift handover complete','COP6',1],
+['C4','Patient and family education documented','PRE',1],]},
+{id:'D',t:'Medication',it:[
+['D1','Orders legible (generic name, dose, route, frequency), signed, dated, timed; verbal orders countersigned','MOM / IMS3e',1],
+['D2','Administration chart complete (time, dose, nurse sign); high-alert drugs double-checked','MOM',1],
+['D3','Antibiotic indication documented; culture sent before starting where indicated','HIC',1]]},
+{id:'E',t:'Consent',it:[
+['E1','General consent for admission signed','PRE',1],
+['E2','Informed consent for procedure, anaesthesia or blood: risks, benefits, alternatives; signed, dated, timed beforehand','PRE',1]]},
+{id:'F',t:'Procedures & high-risk care',it:[
+['F1','Pre-anaesthesia assessment and anaesthesia record complete','COP13'],
+['F2','Surgical safety checklist (sign in, time out, sign out) and site marking','COP14'],
+['F3','Operative or procedure note before leaving OT/recovery, with post-op orders','COP14 / IMS4d'],
+['F4','Blood transfusion: indication, unit number, bedside check, monitoring','COP8'],
+['F5','Lines and catheters: insertion/removal dates and care bundle documented','COP7 / HIC',1]]},
+{id:'G',t:'ICU / HDU transfers',icu:1,it:[
+['G1','Transfer in: ICU admission criteria met; transfer note with time, reason and handover','COP9 / AAC',1],
+['G2','ICU flow chart and monitoring complete for each shift','COP9'],
+['G3','Transfer out: ICU discharge criteria met; step-down note with condition and plan','COP9 / AAC',1]]},
+{id:'H',t:'Speciality-specific',it:[
+['H1','Obstetric: antenatal risk, partograph and newborn record','COP10',0,['Obstetrics & Gynaecology']],
+['H2','Paediatric: weight-based doses, growth and immunisation status','COP11',0,['Paediatrics','Neonatology']]]},
+{id:'I',t:'Discharge, transfer & death',it:[
+['I1','Discharge summary: diagnosis, key findings, procedures, condition, medicines, follow-up and urgent-care advice','IMS4f / AAC',1],
+['I2','Discharge or death summary signed by the treating doctor; copy in file','IMS4f'],
+['I3','Death: MCCD copy; LAMA: risk acknowledgement; transfer: transfer note','IMS4g / IMS4e / AAC',1]]}
+];
+const ALL=S.flatMap(s=>s.it.map(i=>({s:s.id,id:i[0],t:i[1],r:i[2],g:!!i[3]})));
+const IT=Object.fromEntries(ALL.map(i=>[i.id,i]));
+const $=q=>document.querySelector(q),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let audits=LS.get('ipa3.audits',[]),cfg=Object.assign({hosp:'Porunai Hospitals, Tirunelveli, Tamil Nadu',aud:'Dr. Vignesh Kumar K, MD, DM (Pulm.Med)'},LS.get('ipa.cfg',{})),cur=null,toastT;
+async function giveFile(name,blob,type){const f=new File([blob],name,{type});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return true}}catch(e){if(e&&e.name==='AbortError')return false}
+ const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return true}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+function blank(){return{id:'',date:today(),mrn:'',ward:cfg.lastWard||'',spec:cfg.lastSpec||'General Medicine',stat:'Discharged',icu:'No',a:{},n:{},rem:''}}
+function score(a,sid){let y=0,n=0,na=0,u=0;for(const i of ALL){if(sid&&i.s!==sid)continue;const v=a[i.id];v==='Y'?y++:v==='N'?n++:v==='NA'?na++:u++}return{y,n,na,u,p:y+n?Math.round(y*1000/(y+n))/10:null}}
+const pct=p=>p==null?'–':p+'%';
+
+$('#f-spec').innerHTML=SPECS.map(s=>`<option>${esc(s)}</option>`).join('');
+$('#form').innerHTML=S.map(s=>`<div class="sec" id="s-${s.id}"><div class="sh"><h2>${s.id}. ${esc(s.t)}</h2><span class="sc" id="sc-${s.id}">–</span><span class="qa"><button class="mini" data-all="Y" data-s="${s.id}">Rest Yes</button><button class="mini" data-all="NA" data-s="${s.id}">All N/A</button></span></div>`+
+s.it.map(i=>`<div class="it" id="i-${i[0]}"><p><b>${i[0]}</b> ${esc(i[1])}<span class="ref${i[3]?' g':''}">${esc(i[2])}${i[3]?'*':''}</span></p><div class="seg"><button class="y" data-i="${i[0]}" data-v="Y">Y</button><button class="n" data-i="${i[0]}" data-v="N">N</button><button class="x" data-i="${i[0]}" data-v="NA">NA</button></div><input class="note" data-note="${i[0]}" placeholder="What is missing? (optional)"></div>`).join('')+`</div>`).join('');
+
+function fill(){
+ $('#f-date').value=cur.date;$('#f-mrn').value=cur.mrn;$('#f-ward').value=cur.ward;$('#f-spec').value=cur.spec;$('#f-stat').value=cur.stat;$('#f-icu').value=cur.icu||'No';$('#f-rem').value=cur.rem;
+ for(const i of ALL){$('#i-'+i.id).dataset.a=cur.a[i.id]||'';$(`[data-note="${i.id}"]`).value=cur.n[i.id]||''}
+ upd();
+}
+function upd(){
+ for(const s of S){const r=score(cur.a,s.id);$('#sc-'+s.id).textContent=pct(r.p)}
+ const r=score(cur.a);$('#tot').textContent=pct(r.p);$('#ans').textContent=`${ALL.length-r.u}/${ALL.length} answered · ${r.n} No`;
+ LS.set('ipa3.draft',cur);
+}
+function set(id,v){cur.a[id]=v;$('#i-'+id).dataset.a=v}
+function autoNA(){ // prefill N/A only on untouched items that clearly do not apply
+ (cur.auto||[]).forEach(id=>{if(cur.a[id]==='NA'){set(id,'');delete cur.a[id]}});cur.auto=[];
+ const na=id=>{if(!cur.a[id]){set(id,'NA');cur.auto.push(id)}};
+ for(const s of S)for(const i of s.it)if(i[4]&&!i[4].includes(cur.spec))na(i[0]);
+ if(cur.icu!=='Yes')S.find(x=>x.icu).it.forEach(i=>na(i[0]));
+ const st=cur.stat;
+ if(st.startsWith('Active'))['I1','I2','I3'].forEach(na);
+ else if(st==='Discharged')na('I3');
+ else if(st==='Died')na('I1');
+ upd();
+}
+$('#form').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.i){const id=b.dataset.i;set(id,cur.a[id]===b.dataset.v?'':b.dataset.v);if(!cur.a[id])delete cur.a[id];upd();if(b.dataset.v==='N'&&cur.a[id])$(`[data-note="${id}"]`).focus()}
+ else if(b.dataset.all){S.find(s=>s.id===b.dataset.s).it.forEach(i=>{if(b.dataset.all==='NA'||!cur.a[i[0]])set(i[0],b.dataset.all)});upd()}});
+$('#form').addEventListener('input',e=>{const k=e.target.dataset.note;if(k){cur.n[k]=e.target.value;LS.set('ipa3.draft',cur)}});
+[['#f-date','date'],['#f-mrn','mrn'],['#f-ward','ward'],['#f-spec','spec'],['#f-stat','stat'],['#f-icu','icu'],['#f-rem','rem']].forEach(([q,k])=>$(q).addEventListener('input',e=>{cur[k]=e.target.value.trim?e.target.value:e.target.value;if(k==='spec'&&cur.spec.startsWith('Critical')){cur.icu='Yes';$('#f-icu').value='Yes'}if(k==='spec'||k==='stat'||k==='icu')autoNA();else LS.set('ipa3.draft',cur)}));
+
+$('#b-save').onclick=()=>{
+ cur.mrn=cur.mrn.trim();if(!cur.mrn){toast('Enter the MRN first');$('#f-mrn').focus();return}
+ const r=score(cur.a);if(r.u){const first=ALL.find(i=>!cur.a[i.id]);if($('#b-save').dataset.warn!=='1'){$('#b-save').dataset.warn='1';$('#b-save').textContent='Save anyway';toast(`${r.u} items unanswered (first: ${first.id}). Tap again to save.`);$('#i-'+first.id).scrollIntoView({block:'center'});return}}
+ $('#b-save').dataset.warn='';$('#b-save').textContent='Save audit';
+ for(const k in cur.n)if(cur.a[k]!=='N'||!cur.n[k])delete cur.n[k];
+ if(!cur.id)cur.id=Date.now().toString(36);cur.saved=new Date().toISOString();
+ audits=audits.filter(x=>x.id!==cur.id);audits.push(JSON.parse(JSON.stringify(cur)));
+ cfg.lastWard=cur.ward;cfg.lastSpec=cur.spec;LS.set('ipa.cfg',cfg);
+ if(!LS.set('ipa3.audits',audits)){toast('Could not save on this device. Storage is blocked.');return}
+ toast(`Saved MRN ${cur.mrn} · ${pct(r.p)}`);cur=blank();fill();autoNA();renderList();scrollTo(0,0);
+};
+$('#b-new').onclick=()=>{if($('#b-new').dataset.c!=='1'&&Object.keys(cur.a).length&&!cur.id){$('#b-new').dataset.c='1';$('#b-new').textContent='Discard?';setTimeout(()=>{$('#b-new').dataset.c='';$('#b-new').textContent='New'},3000);return}
+ $('#b-new').dataset.c='';$('#b-new').textContent='New';cur=blank();fill();autoNA();tab('audit');scrollTo(0,0)};
+
+function tab(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+t));$('.bar').style.display=t==='audit'?'':'none';if(t==='report')renderReport()}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.tab)};
+
+function sorted(){return audits.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.saved.localeCompare(a.saved))}
+function renderList(){
+ $('#cnt').textContent=audits.length?`(${audits.length})`:'';
+ $('#wards').innerHTML=[...new Set(audits.map(a=>a.ward).filter(Boolean))].map(w=>`<option value="${esc(w)}">`).join('');
+ if(!audits.length){$('#list').innerHTML='<div class="empty">No audits saved yet. Finish a chart on the Audit tab and tap Save.</div>';return}
+ $('#list').innerHTML=`<table class="stack"><thead><tr><th>Date</th><th>MRN</th><th>Ward · speciality</th><th class="r">Score</th><th class="r">No</th><th></th></tr></thead><tbody>`+
+ sorted().map(a=>{const r=score(a.a);return`<tr><td>${esc(a.date)}</td><td><b>${esc(a.mrn)}</b></td><td>${esc(a.ward)} · ${esc(a.spec)}</td><td class="r">${pct(r.p)}</td><td class="r">${r.n}</td><td><span class="acts"><button class="mini" data-pdf="${a.id}">PDF</button><button class="mini" data-ed="${a.id}">Edit</button><button class="mini" data-del="${a.id}">Delete</button></span></td></tr>`}).join('')+'</tbody></table>';
+}
+$('#list').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.ed){cur=JSON.parse(JSON.stringify(audits.find(a=>a.id===b.dataset.ed)));fill();tab('audit');scrollTo(0,0)}
+ else if(b.dataset.del){if(b.textContent!=='Sure?'){b.textContent='Sure?';setTimeout(()=>b.textContent='Delete',3000);return}audits=audits.filter(a=>a.id!==b.dataset.del);LS.set('ipa3.audits',audits);renderList();toast('Deleted')}
+ else if(b.dataset.pdf)pdfOne(audits.find(a=>a.id===b.dataset.pdf))};
+
+function monthData(m){const L=audits.filter(a=>a.date.startsWith(m));let Y=0,N=0;const per=S.map(s=>{let y=0,n=0;L.forEach(a=>{const r=score(a.a,s.id);y+=r.y;n+=r.n});Y+=y;N+=n;return{s,y,n,p:y+n?Math.round(y*1000/(y+n))/10:null}});
+ const items=ALL.map(i=>{let y=0,n=0;L.forEach(a=>{a.a[i.id]==='Y'?y++:a.a[i.id]==='N'?n++:0});return{i,y,n,p:y+n?Math.round(y*1000/(y+n))/10:null}}).filter(x=>x.n).sort((a,b)=>b.n-a.n||a.p-b.p);
+ const scores=L.map(a=>score(a.a).p).filter(p=>p!=null);
+ return{L,per,items,p:Y+N?Math.round(Y*1000/(Y+N))/10:null,mean:scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length*10)/10:null}}
+function renderReport(){
+ $('#s-hosp').value=cfg.hosp||'';$('#s-aud').value=cfg.aud||'';
+ if(!$('#r-month').value)$('#r-month').value=today().slice(0,7);
+ const d=monthData($('#r-month').value);
+ if(!d.L.length){$('#r-out').innerHTML='<div class="empty">No audits saved for this month.</div>';return}
+ $('#r-out').innerHTML=`<div class="kpis"><div><b>${d.L.length}</b><span>charts audited</span></div><div><b>${pct(d.p)}</b><span>overall compliance</span></div><div><b>${d.items.reduce((a,x)=>a+x.n,0)}</b><span>deficiencies</span></div></div>`+
+ d.per.filter(x=>x.p!=null).map(x=>`<div class="hb"><span>${x.s.id}. ${esc(x.s.t)}</span><i><em style="width:${x.p}%"></em></i><b>${x.p}%</b></div>`).join('')+
+ (d.items.length?`<h3 style="margin-top:16px">Most frequent gaps</h3><table class="stack"><thead><tr><th>Item</th><th class="r">No</th><th class="r">Compliance</th></tr></thead><tbody>${d.items.slice(0,8).map(x=>`<tr><td><b>${x.i.id}</b> ${esc(x.i.t)}</td><td class="r">${x.n}</td><td class="r">${pct(x.p)}</td></tr>`).join('')}</tbody></table>`:'');
+}
+$('#r-month').addEventListener('input',renderReport);
+$('#s-hosp').addEventListener('input',e=>{cfg.hosp=e.target.value;LS.set('ipa.cfg',cfg)});
+$('#s-aud').addEventListener('input',e=>{cfg.aud=e.target.value;LS.set('ipa.cfg',cfg)});
+
+// ---------- PDF ----------
+function newDoc(title,line2){
+ if(!window.jspdf){toast('PDF tool did not load. Check the connection and reopen the app.');return null}
+ const doc=new jspdf.jsPDF({unit:'mm',format:'a4'});
+ doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(title,14,16);
+ doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90);
+ doc.text([cfg.hosp||'',ED,line2].filter(Boolean),14,22);doc.setTextColor(0);return doc}
+function foot(doc){const n=doc.getNumberOfPages();for(let p=1;p<=n;p++){doc.setPage(p);doc.setFontSize(7.5);doc.setTextColor(110);
+ doc.text('Compliance = Yes / (Yes + No); Not applicable excluded. 30-item checklist v3. Clauses marked * are an approximate mapping, not verified against the standard text. Patient identified by MRN only.',14,289,{maxWidth:160});
+ doc.text(`Page ${p} of ${n}`,196,289,{align:'right'});doc.setTextColor(0)}}
+const ref=i=>i.r+(i.g?'*':'');
+const TS={styles:{fontSize:8.5,cellPadding:1.6},headStyles:{fillColor:[29,43,216]},margin:{left:14,right:14}};
+async function savePdf(doc,name){foot(doc);
+ try{if(await giveFile(name,doc.output('blob'),'application/pdf'))toast('PDF ready')}catch(e){toast('Could not make the PDF')}}
+function pdfOne(a){
+ const r=score(a.a);const doc=newDoc('Inpatient Medical Record Audit',`Auditor: ${cfg.aud||'-'}   Audit date: ${a.date}`);if(!doc)return;
+ doc.autoTable({...TS,startY:34,theme:'plain',styles:{fontSize:10,cellPadding:1.2},body:[['MRN',a.mrn,'Ward',a.ward||'-'],['Speciality',a.spec,'Status',a.stat],['ICU / HDU stay',a.icu||'-','',''],['Overall compliance',pct(r.p),'Yes / No / NA / blank',`${r.y} / ${r.n} / ${r.na} / ${r.u}`]],columnStyles:{0:{fontStyle:'bold'},2:{fontStyle:'bold'}}});
+ doc.autoTable({...TS,startY:doc.lastAutoTable.finalY+4,head:[['Section','Yes','No','NA','Compliance']],body:S.map(s=>{const x=score(a.a,s.id);return[`${s.id}. ${s.t}`,x.y,x.n,x.na,pct(x.p)]}),columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'}}});
+ const def=ALL.filter(i=>a.a[i.id]==='N');
+ doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text(`Deficiencies (${def.length})`,14,doc.lastAutoTable.finalY+8);doc.setFont('helvetica','normal');
+ if(def.length)doc.autoTable({...TS,startY:doc.lastAutoTable.finalY+10,head:[['Item','Requirement','NABH','Note']],body:def.map(i=>[i.id,i.t,ref(i),a.n[i.id]||'']),columnStyles:{0:{cellWidth:10},1:{cellWidth:95},2:{cellWidth:22}}});
+ else doc.text('None recorded.',14,doc.lastAutoTable.finalY+14);
+ const un=ALL.filter(i=>!a.a[i.id]);let y=(def.length?doc.lastAutoTable.finalY:doc.lastAutoTable.finalY+14)+8;
+ if(un.length){doc.setFontSize(9);doc.text('Not answered: '+un.map(i=>i.id).join(', '),14,y,{maxWidth:180});y+=8}
+ if(a.rem){doc.setFontSize(9);doc.text('Remarks: '+a.rem,14,y,{maxWidth:180})}
+ savePdf(doc,`Audit_${a.mrn.replace(/[^\w-]/g,'')}_${a.date}.pdf`)}
+function pdfMonth(){
+ const m=$('#r-month').value,d=monthData(m);if(!d.L.length){toast('No audits saved for this month');return}
+ const doc=newDoc('Monthly Medical Record Audit Summary',`Month: ${m}   Auditor: ${cfg.aud||'-'}`);if(!doc)return;
+ doc.autoTable({...TS,startY:34,theme:'plain',styles:{fontSize:10,cellPadding:1.2},body:[['Charts audited',d.L.length,'Overall compliance (pooled)',pct(d.p)],['Mean chart score',pct(d.mean),'Total deficiencies',d.items.reduce((a,x)=>a+x.n,0)]],columnStyles:{0:{fontStyle:'bold'},2:{fontStyle:'bold'}}});
+ doc.autoTable({...TS,startY:doc.lastAutoTable.finalY+4,head:[['Section','Yes','No','Compliance']],body:d.per.map(x=>[`${x.s.id}. ${x.s.t}`,x.y,x.n,pct(x.p)]),columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'}}});
+ const sp={};d.L.forEach(a=>{const r=score(a.a);(sp[a.spec]=sp[a.spec]||{c:0,y:0,n:0});sp[a.spec].c++;sp[a.spec].y+=r.y;sp[a.spec].n+=r.n});
+ doc.autoTable({...TS,startY:doc.lastAutoTable.finalY+4,head:[['Speciality','Charts','Compliance']],body:Object.entries(sp).map(([k,v])=>[k,v.c,pct(v.y+v.n?Math.round(v.y*1000/(v.y+v.n))/10:null)]),columnStyles:{1:{halign:'right'},2:{halign:'right'}}});
+ doc.autoTable({...TS,startY:doc.lastAutoTable.finalY+4,head:[['Item','Requirement','NABH','Charts with No','Compliance']],body:d.items.map(x=>[x.i.id,x.i.t,ref(x.i),`${x.n} of ${x.y+x.n}`,pct(x.p)]),columnStyles:{0:{cellWidth:10},1:{cellWidth:95}}});
+ doc.autoTable({...TS,startY:doc.lastAutoTable.finalY+4,head:[['Date','MRN','Ward','Speciality','Score','Deficient items']],body:d.L.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(a=>[a.date,a.mrn,a.ward,a.spec,pct(score(a.a).p),ALL.filter(i=>a.a[i.id]==='N').map(i=>i.id+(a.n[i.id]?' ('+a.n[i.id]+')':'')).join(', ')||'-'])});
+ savePdf(doc,`Audit_Summary_${m}.pdf`)}
+$('#r-pdf').onclick=pdfMonth;
+
+// ---------- Backup ----------
+$('#b-exp').onclick=async()=>{try{if(await giveFile(`chart-audit-backup-${today()}.json`,new Blob([JSON.stringify({v:1,audits,cfg},null,1)]),'application/json'))toast('Choose "Save to Files" to keep the backup')}catch(e){toast('Could not save backup')}};
+$('#b-imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!Array.isArray(j.audits))throw 0;
+ const ids=new Set(audits.map(a=>a.id));let add=0;j.audits.forEach(a=>{if(a&&a.id&&a.a&&!ids.has(a.id)){audits.push(a);add++}});
+ LS.set('ipa3.audits',audits);renderList();renderReport();toast(`Restored ${add} audits`)}catch(err){toast('That file is not a backup from this app')}e.target.value=''};
+
+cur=LS.get('ipa3.draft',null)||blank();fill();if(!Object.keys(cur.a).length)autoNA();renderList();
+}
+</script>
+</body></html>
